@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MiniJuego Preventivo - ODS 16.1</title>
+<style>
+  :root{
+    --bg:#fbfbfd;
+    --card:#ffffff;
+    --accent:#7aa7ff;
+    --soft1:#f9f2ff;
+    --soft2:#e8fbff;
+    --text:#1e293b;
+    --good:#bff0c6;
+    --bad:#ffd1d1;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  body{margin:0;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;min-height:100vh;}
+  .app{width:920px;max-width:95%;background:var(--card);border-radius:16px;box-shadow:0 10px 30px rgba(20,30,60,0.08);overflow:hidden;}
+  header{background:linear-gradient(90deg,var(--accent), #9ed0ff);color:white;padding:22px 28px}
+  header h1{margin:0;font-size:20px}
+  .main{padding:30px}
+  .btn{background:var(--accent);color:white;border:none;padding:10px 16px;border-radius:12px;cursor:pointer;font-weight:600;box-shadow:0 6px 12px rgba(122,167,255,0.18)}
+  .btn.secondary{background:#fff;border:2px solid #e6eefc;color:var(--text);box-shadow:none}
+  .menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:760px;margin:0 auto}
+  .type-card{background:var(--soft2);padding:18px;border-radius:12px;border:1px solid rgba(120,140,180,0.06);text-align:center}
+  .type-card h3{margin:0 0 8px 0;font-size:16px}
+  .question-card{max-width:800px;margin:0 auto;padding:22px;background:#fff;border-radius:12px;border:1px solid #f0f4fb}
+  .emoji-box{font-size:32px;margin-bottom:10px;text-align:center;transition: all 0.3s ease;}
+  .emoji-hint{font-size:14px;margin-bottom:18px;text-align:center;color:#556677}
+  .options{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .option{flex:1;min-width:140px;padding:12px;border-radius:10px;border:1px solid #e6eefc;background:#fbfdff;cursor:pointer;text-align:center;font-weight:600;transition: transform 0.2s;}
+  .option.disabled{opacity:0.6;cursor:not-allowed}
+  .feedback{margin-top:12px;padding:10px;border-radius:10px;text-align:center;font-weight:600}
+  .score{font-weight:700}
+  footer{padding:18px 28px;background:#fafcff;border-top:1px solid #eef4ff;text-align:center}
+  .small{font-size:13px;color:#556677}
+  .hidden{display:none}
+  #violenceLevelBox { margin-top:12px; font-weight:700; }
+  .emoji-correct{animation: bounce 0.5s;}
+  .emoji-wrong{animation: shake 0.5s;}
+  @keyframes bounce {0%,100%{transform: translateY(0);}50%{transform: translateY(-15px);}}
+  @keyframes shake {0%,100%{transform: translateX(0);}25%{transform: translateX(-8px);}75%{transform: translateX(8px);}}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-labelledby="title">
+  <header>
+    <h1 id="title">MiniJuego Preventivo — Entender la violencia</h1>
+    <div class="small">Selecciona un tema y responde: para mayores de 12 contestas honestamente.</div>
+  </header>
+
+  <div class="main" id="main">
+
+    <!-- Pantalla pedir edad -->
+    <section id="ageScreen">
+      <h2 style="text-align:center;margin-top:0">Antes de comenzar</h2>
+      <p class="small" style="text-align:center;">Ingresa tu edad para continuar</p>
+      <div style="text-align:center;margin-top:16px">
+        <input id="ageInput" type="number" min="1" placeholder="Tu edad" style="padding:10px;border-radius:8px;border:1px solid #ccd; width:160px;">
+      </div>
+      <div style="text-align:center;margin-top:16px">
+        <button class="btn" id="startGame">Continuar</button>
+      </div>
+    </section>
+
+    <!-- Pantalla menú -->
+    <section id="menu" class="hidden">
+      <h2 style="text-align:center;margin-top:0">Elige el tema</h2>
+      <div class="menu-grid" id="typesGrid"></div>
+      <div style="text-align:center;margin-top:16px">
+        <button class="btn secondary" id="restartAge">Cambiar edad</button>
+      </div>
+    </section>
+
+    <!-- Pantalla quiz -->
+    <section id="quiz" class="hidden">
+      <div class="question-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong id="currentType">Tema</strong></div>
+          <div class="small">Pregunta <span id="qIndex">1</span> / <span id="qTotal">3</span></div>
+        </div>
+
+        <div class="emoji-box" id="emojiBox"></div>
+        <div class="emoji-hint" id="emojiHint"></div>
+        <div class="options" id="optionsBox"></div>
+        <div id="feedback" class="feedback hidden"></div>
+        <div style="margin-top:12px;text-align:center;" class="small">Puntaje: <span id="score">0</span></div>
+      </div>
+    </section>
+
+    <!-- Pantalla final -->
+    <section id="end" class="hidden" style="text-align:center">
+      <h2>¡Juego terminado!</h2>
+      <p class="small">Tu puntaje final es <span class="score" id="finalScore">0</span></p>
+      <p id="violenceLevelBox" class="small"></p>
+      <div style="margin-top:10px">
+        <button class="btn" id="playAgain">Jugar otro tema</button>
+        <button class="btn secondary" id="goMenu">Volver al menú</button>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <div class="small">Proyecto escolar — ODS 16.1. Hecho para aprender y prevenir.</div>
+  </footer>
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+function show(id){["ageScreen","menu","quiz","end"].forEach(s=>el(s).classList.add("hidden"));el(id).classList.remove("hidden");}
+
+// --- Niños (≤12) ---
+let gameDataKids = {
+  "Violencia Física":[
+    {emojis:["🤛","😢","🏃‍♂️"], hint:"Busca ayuda de un adulto", correctAnswer:"Evitar pelear y buscar ayuda", options:["Evitar pelear y buscar ayuda","Pelear y pedir perdón","Ignorar y quedarse callado"]},
+    {emojis:["💢","⚡","😡"], hint:"Calma antes de actuar", correctAnswer:"No golpear y calmarse", options:["No golpear y calmarse","Gritar y empujar","Llorar y empujar"]},
+    {emojis:["✋","🚫","😡"], hint:"Levanta la mano si hay peligro", correctAnswer:"No golpear y pedir ayuda", options:["No golpear y pedir ayuda","Golpear","Ignorar"]},
+    {emojis:["👐","🤝","😊"], hint:"Sé amable y ayuda a otros", correctAnswer:"Ayudar y ser amable", options:["Ayudar y ser amable","Ignorar","Burlarse"]},
+    {emojis:["🏫","👦","😢"], hint:"Incluye a todos en tus juegos", correctAnswer:"Incluir a todos en juegos", options:["Incluir a todos en juegos","Dejar solo","Reírse"]}
+  ],
+  "Violencia Verbal / Psicológica":[
+    {emojis:["🗣️","😢","🚫"], hint:"Habla con alguien de confianza", correctAnswer:"Hablar con adulto sobre insultos", options:["Hablar con adulto sobre insultos","Ignorar y aguantar","Repetir insultos"]},
+    {emojis:["📱","💬","😡"], hint:"No respondas mensajes ofensivos", correctAnswer:"No responder mensajes ofensivos", options:["No responder mensajes ofensivos","Responder con insulto","Borrar y contar a nadie"]},
+    {emojis:["👂","🗨️","😞"], hint:"Escucha y apoya a tus amigos", correctAnswer:"Escuchar y apoyar a amigos", options:["Escuchar y apoyar a amigos","Ignorar","Reírse"]},
+    {emojis:["💔","😢","😡"], hint:"Expresa tus emociones y pide ayuda", correctAnswer:"Expresar emociones y pedir ayuda", options:["Expresar emociones y pedir ayuda","Callar","Gritar"]},
+    {emojis:["🗣️","🤬","🚫"], hint:"No insultes y calmarse", correctAnswer:"No insultar y calmarse", options:["No insultar y calmarse","Insultar","Repetir"]}
+  ],
+  "Ciberbullying / Violencia Digital":[
+    {emojis:["📸","🚫","😡"], hint:"Bloquea y avisa a un adulto", correctAnswer:"Bloquear y avisar adulto", options:["Bloquear y avisar adulto","Compartir con amigos","Guardar y borrar"]},
+    {emojis:["👤","💬","🤬"], hint:"No crear cuentas falsas para molestar", correctAnswer:"No crear cuentas falsas", options:["No crear cuentas falsas","Crear para vengarse","Ignorar"]},
+    {emojis:["📱","💢","😡"], hint:"Ignora mensajes ofensivos", correctAnswer:"Ignorar mensajes ofensivos", options:["Ignorar mensajes ofensivos","Responder","Borrar"]},
+    {emojis:["💻","🚫","😢"], hint:"Cuenta a un adulto y bloquea", correctAnswer:"Contar a adulto y bloquear", options:["Contar a adulto y bloquear","Ignorar","Borrar"]},
+    {emojis:["🖼️","💔","😡"], hint:"No compartas imágenes ofensivas", correctAnswer:"No difundir imágenes ofensivas", options:["No difundir imágenes ofensivas","Compartir","Reírse"]}
+  ],
+  "Bullying Escolar":[
+    {emojis:["😢","🚫","📚"], hint:"Incluye y apoya al compañero", correctAnswer:"Incluir y apoyar al compañero", options:["Incluir y apoyar al compañero","Reírse y dejar solo","Ignorar"]},
+    {emojis:["🎒","💔","😡"], hint:"No robar ni dañar cosas", correctAnswer:"No robar ni dañar cosas", options:["No robar ni dañar cosas","Tomar y esconder","Romper y reír"]},
+    {emojis:["👦","🚫","😢"], hint:"Invita a todos a jugar", correctAnswer:"Invitar y ser amable", options:["Invitar y ser amable","Ignorar","Reírse"]},
+    {emojis:["📓","😡","🚫"], hint:"No rompas útiles ni molestes", correctAnswer:"No romper útiles ni molestar", options:["No romper útiles ni molestar","Romper","Gritar"]},
+    {emojis:["👫","😊","🏫"], hint:"Fomenta la inclusión y la amistad", correctAnswer:"Fomentar inclusión y amistad", options:["Fomentar inclusión y amistad","Dejar solo","Reírse"]}
+  ],
+  "Excluir a alguien":[
+    {emojis:["🚫","👦","❌"], hint:"Incluye y avisa a un adulto", correctAnswer:"Incluir y avisar adulto", options:["Incluir y avisar adulto","Ignorar y reír","Dejar solo"]},
+    {emojis:["👧","😢","🚫"], hint:"No dejes solo a nadie", correctAnswer:"No dejar solo a nadie", options:["No dejar solo a nadie","Ignorar","Reírse"]},
+    {emojis:["🛑","😡","👦"], hint:"Avisar a un adulto", correctAnswer:"Avisar a un adulto", options:["Avisar a un adulto","Callar","Reírse"]},
+    {emojis:["👥","❌","😞"], hint:"Invita a todos a participar", correctAnswer:"Invitar a todos a participar", options:["Invitar a todos a participar","Ignorar","Dejar solo"]},
+    {emojis:["🏫","👦","😊"], hint:"Incluye y acompaña a tus compañeros", correctAnswer:"Incluir y acompañar a compañeros", options:["Incluir y acompañar a compañeros","Ignorar","Reírse"]}
+  ]
+};
+
+
+// --- Adolescentes >12 ---
+let gameDataTeens = {
+  "Violencia Física":[
+    {q:"¿Alguien te ha empujado, jalado o golpeado durante una discusión?", opts:["Sí","No"]},
+    {q:"¿Te han amenazado con golpearte si no haces algo que te piden?", opts:["Sí","No"]},
+    {q:"¿Alguna vez una pareja o familiar te ha levantado la mano para intimidarte?", opts:["Sí","No"]},
+    {q:"¿Has presenciado violencia física entre otros?", opts:["Sí","No"]},
+    {q:"¿Sientes miedo de alguien cercano por agresión física?", opts:["Sí","No"]}
+  ],
+  "Violencia Verbal / Psicológica":[
+    {q:"¿Tu pareja o alguien cercano revisa tu celular sin tu permiso?", opts:["Sí","No"]},
+    {q:"¿Alguien te insulta, humilla o hace sentir inferior constantemente?", opts:["Sí","No"]},
+    {q:"¿Te prohíben hablar con tus amigos o salir con ciertas personas?", opts:["Sí","No"]},
+    {q:"¿Recibes amenazas verbales regularmente?", opts:["Sí","No"]},
+    {q:"¿Te sientes controlado por palabras o gestos de otros?", opts:["Sí","No"]}
+  ],
+  "Ciberbullying / Violencia Digital":[
+    {q:"¿Has recibido fotos íntimas sin pedirlas?", opts:["Sí","No"]},
+    {q:"¿Te han amenazado con publicar fotos tuyas?", opts:["Sí","No"]},
+    {q:"¿Han creado cuentas falsas para molestarte o vigilarte?", opts:["Sí","No"]},
+    {q:"¿Alguien te envía mensajes ofensivos repetidamente?", opts:["Sí","No"]},
+    {q:"¿Te han bloqueado o ignorado en redes de manera intimidante?", opts:["Sí","No"]}
+  ],
+  "Relaciones Tóxicas":[
+    {q:"¿Te celan por cualquier cosa o se enojan si hablas con alguien?", opts:["Sí","No"]},
+    {q:"¿Te hacen sentir culpa por salir, estudiar o tener amistades?", opts:["Sí","No"]},
+    {q:"¿Tu pareja te dice cómo vestir o te critica por tu ropa?", opts:["Sí","No"]},
+    {q:"¿Sientes presión constante para hacer cosas que no quieres?", opts:["Sí","No"]},
+    {q:"¿Te aíslan de tus amigos o familiares?", opts:["Sí","No"]}
+  ]
+};
+
+let gameData = {};
+let currentType = null;
+let questions = [];
+let qIndex = 0;
+let score = 0;
+let playerAge = 0;
+
+document.getElementById("startGame").addEventListener("click", () => {
+  const ageVal = Number(el("ageInput").value);
+  if(!ageVal || ageVal <=0){ alert("Ingresa una edad válida."); return; }
+  playerAge = ageVal;
+  gameData = (playerAge <= 12)? gameDataKids : gameDataTeens;
+  show("menu");
+  buildMenu();
+});
+
+document.getElementById("restartAge").addEventListener("click",()=>show("ageScreen"));
+
+function buildMenu(){
+  const grid = el("typesGrid");
+  grid.innerHTML="";
+  Object.keys(gameData).forEach(type=>{
+    const card = document.createElement("div");
+    card.className="type-card";
+    card.innerHTML=`<h3>${type}</h3><p class="small">${gameData[type].length} preguntas</p>
+      <div style="margin-top:10px"><button class="btn" data-type="${type}">Seleccionar</button></div>`;
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll("button[data-type]").forEach(btn=>
+    btn.addEventListener("click",()=>startType(btn.dataset.type))
+  );
+}
+
+function startType(type){
+  currentType=type;
+  questions=JSON.parse(JSON.stringify(gameData[type]));
+  qIndex=0;
+  score=0;
+  el("score").textContent="0";
+  el("currentType").textContent=type;
+  el("qTotal").textContent=questions.length;
+  show("quiz");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = questions[qIndex];
+  el("emojiBox").textContent="";
+  el("emojiHint").textContent="";
+  el("optionsBox").innerHTML="";
+  el("feedback").classList.add("hidden");
+  el("qIndex").textContent = qIndex + 1;
+
+  if(playerAge <= 12){ // Niños
+    [...q.emojis].sort(()=>Math.random()-0.5).forEach(e=>{
+      const span = document.createElement("span");
+      span.textContent = e;
+      el("emojiBox").appendChild(span);
+    });
+    el("emojiHint").textContent = q.hint;
+    const shuffledOptions = [...q.options].sort(()=>Math.random()-0.5);
+    shuffledOptions.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.className="option";
+      btn.textContent=opt;
+      btn.addEventListener("click",()=>selectOption(btn,opt));
+      el("optionsBox").appendChild(btn);
+    });
+  } else { // Adolescentes
+    const questionText = document.createElement("p");
+    questionText.textContent = q.q;
+    questionText.style.marginBottom = "16px";
+    el("emojiBox").appendChild(questionText);
+    q.opts.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.className="option";
+      btn.textContent = opt;
+      btn.addEventListener("click",()=>selectOptionTeen(btn,opt));
+      el("optionsBox").appendChild(btn);
+    });
+  }
+}
+
+// Función niños
+function selectOption(btn, answer){
+  const opts = el("optionsBox").querySelectorAll(".option");
+  opts.forEach(o=>o.classList.add("disabled"));
+  const q = questions[qIndex];
+  const feedbackEl = el("feedback");
+  if(answer===q.correctAnswer){
+    score++;
+    el("score").textContent=score;
+    feedbackEl.textContent="¡Correcto! ✅ Observa bien los emojis y recuerda la acción correcta.";
+    feedbackEl.style.background="var(--good)";
+    el("emojiBox").classList.add("emoji-correct");
+  } else{
+    feedbackEl.textContent="No es correcto ❌ Piensa bien en cómo prevenir violencia.";
+    feedbackEl.style.background="var(--bad)";
+    el("emojiBox").classList.add("emoji-wrong");
+  }
+  feedbackEl.classList.remove("hidden");
+
+  setTimeout(()=>{
+    el("emojiBox").classList.remove("emoji-correct","emoji-wrong");
+    qIndex++;
+    if(qIndex<questions.length) renderQuestion();
+    else finishGame();
+  }, 2500);
+}
+
+// Función adolescentes
+function selectOptionTeen(btn, answer){
+  const opts = el("optionsBox").querySelectorAll(".option");
+  opts.forEach(o=>o.classList.add("disabled"));
+  if(answer==="Sí") score++;
+  el("score").textContent=score;
+
+  setTimeout(()=>{
+    qIndex++;
+    if(qIndex<questions.length) renderQuestion();
+    else finishGameTeen();
+  }, 400);
+}
+
+function finishGame(){
+  el("finalScore").textContent=score+" / "+questions.length;
+  el("violenceLevelBox").textContent="";
+  show("end");
+}
+
+function finishGameTeen(){
+  el("finalScore").textContent=score+" / "+questions.length;
+  let level="";
+  if(score===0) {level="Nivel VERDE — Riesgo bajo."; el("violenceLevelBox").style.color="green";}
+  else if(score<=2) {level="Nivel AMARILLO — Riesgo moderado."; el("violenceLevelBox").style.color="#c9a800";}
+  else {level="Nivel ROJO — Riesgo alto."; el("violenceLevelBox").style.color="red";}
+  el("violenceLevelBox").textContent=level;
+  show("end");
+}
+
+document.getElementById("playAgain").addEventListener("click",()=>{show("menu"); buildMenu();});
+document.getElementById("goMenu").addEventListener("click",()=>{show("menu"); buildMenu();});
+
+show("ageScreen");
+</script>
+</body>
+</html>
